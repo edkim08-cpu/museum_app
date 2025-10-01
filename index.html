@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MyMuseum · 스탬프·코스추천·전시실 안내</title>
+<meta name="description" content="부여박물관 입장 스탬프, 코스 추천, 전시실별 유물 안내 웹앱" />
+<style>
+  :root{ --bg:#f6f7fb; --card:#ffffff; --ink:#0f172a; --muted:#6b7280; --ring:#e5e7eb; --brand:#111827; --accent:#4f46e5; --chip:#f3f4f6;}
+  *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Malgun Gothic,Helvetica,Arial,sans-serif}
+  .container{max-width:1100px;margin:0 auto;padding:20px 16px 56px}
+  header h1{font-size:clamp(20px,2.8vw,28px);margin:.25rem 0} header p{color:var(--muted);margin:.25rem 0}
+  section.card{background:var(--card);border:1px solid var(--ring);border-radius:18px;padding:16px 16px;margin-top:14px}
+  section.card h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:.25rem 0 12px}
+  .grid{display:grid;gap:16px} @media(min-width:900px){ .grid-2{grid-template-columns:1fr 1fr} }
+  .controls{display:flex;flex-wrap:wrap;gap:8px 10px;margin:6px 0 12px}
+  .chip{border:1px solid var(--ring);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+  .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .time{display:flex;gap:8px;align-items:center;color:var(--muted)} .time .chip.active{background:#111827;color:#fff;border-color:#111827}
+  .list{display:grid;gap:10px}
+  .step{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ring);background:#fff;border-radius:14px;padding:10px}
+  .badge{min-width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#111827;color:#fff;font-weight:600;font-size:13px}
+  .sub{color:var(--muted);font-size:13px}
+  .label{display:inline-block;background:#f3f4f6;border:1px solid var(--ring);padding:2px 8px;border-radius:999px;font-size:12px;margin-right:6px}
+  .grade{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 8px;border-radius:999px;font-size:12px;margin-left:6px}
+  .rooms{display:grid;gap:14px} .room{border:1px solid var(--ring);border-radius:16px;padding:12px;background:#fff}
+  .room h3{margin:.25rem 0 .5rem;font-size:16px} .art{border:1px solid var(--ring);border-radius:12px;padding:8px;background:#fff}
+  .art h4{margin:2px 0 4px;font-size:15px} .art .meta{color:var(--muted);font-size:13px}
+  details summary{cursor:pointer;list-style:none} details summary::-webkit-details-marker{display:none}
+  .help{font-size:12px;color:var(--muted)} .footer{font-size:12px;color:var(--muted);margin-top:18px}
+  .pill{display:inline-block;padding:2px 8px;border:1px solid var(--ring);border-radius:999px;background:#fff;font-size:12px}
+  .ok{color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:6px 10px;border-radius:10px;font-size:13px}
+  .warn{color:#92400e;background:#fff7ed;border:1px solid #fed7aa;padding:6px 10px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="pill">MyMuseum · 웹앱</div>
+    <h1>입장 스탬프 · 코스 추천 · 전시실 안내</h1>
+    <p>입구 QR로 입장을 인증하고, 맞춤 코스와 전시실별 유물을 확인하세요.</p>
+  </header>
+
+  <!-- 기능 1: 입장 스탬프 (리허설/초기화 제거) -->
+  <section class="card" id="stamp">
+    <h2>🎟 입장 스탬프</h2>
+    <div id="stamp-info" class="sub" style="margin-bottom:8px;"></div>
+    <div id="stamp-msg" style="margin:6px 0 10px;"></div>
+    <div class="help">입구 QR로 입장을 인증하고, 맞춤 코스와 전시실별 유물을 확인하세요!</div>
+  </section>
+
+  <!-- 기능 2: 코스 추천 -->
+  <section class="card" id="course">
+    <h2>🗺 코스 추천</h2>
+    <div class="controls">
+      <div class="time">
+        <strong>관람 시간</strong>
+        <button class="chip time-chip" data-min="30">30분</button>
+        <button class="chip time-chip active" data-min="60">60분</button>
+        <button class="chip time-chip" data-min="120">120분</button>
+      </div>
+      <div class="time" style="margin-left:12px">
+        <strong>관심사</strong>
+        <button class="chip tag-chip active" data-tag="대표">대표</button>
+        <button class="chip tag-chip" data-tag="불교">불교</button>
+        <button class="chip tag-chip" data-tag="생활">생활</button>
+        <button class="chip tag-chip" data-tag="왕실">왕실</button>
+      </div>
+    </div>
+    <div id="summary" class="sub" style="margin:6px 0 10px;"></div>
+    <ol id="course-list" class="list"></ol>
+    <div class="help">가정: 유물 1점 관람 4분 + 전시실 간 이동 1분. 관심사/시간에 따라 우선순위가 달라집니다.</div>
+  </section>
+
+  <!-- 기능 3: 전시실별 대표 유물 안내 -->
+  <section class="card" id="rooms">
+    <h2>🏺 전시실별 대표 유물 안내</h2>
+    <div id="room-list" class="rooms"></div>
+    <p class="help">※ 명칭/크기/등급은 제공된 안내 자료를 기반으로 구성.</p>
+  </section>
+
+  <div class="footer">© MyMuseum. GitHub Pages로 배포 가능.</div>
+</div>
+
+<script>
+/* ====== 공통 데이터 ====== */
+const ROOMS = [
+  {id:1,title:"부여의 선사와 고대문화",artifacts:[
+    {no:1,name:"독널 옹관",origin:"부여 송국리",size:"높이 46.8cm",tags:["생활"]},
+    {no:2,name:"거친무늬거울(粗文鏡)",origin:"부여 구룡리",size:"지름 12.9cm",tags:["생활"]},
+    {no:3,name:"유리대롱옥(琉璃管玉)",origin:"부여 합송리",size:"길이 4.7~6.2cm",tags:["생활"]},
+    {no:4,name:"검파형 동기(劍把形銅器)",origin:"예산 동서리",size:"높이 24.5cm",tags:["왕실"]}
+  ]},
+  {id:2,title:"사비백제와 백제금동대향로",artifacts:[
+    {no:1,name:"호자(虎子)",origin:"부여 군수리",size:"높이 25.7cm",tags:["생활"]},
+    {no:2,name:"능산리사지 석조사리감",origin:"부여 능산리사지",size:"높이 74.0cm",grade:"국보",tags:["왕실","불교","대표"]},
+    {no:3,name:"백제금동대향로",origin:"부여 능산리사지",size:"높이 61.8cm",grade:"국보",tags:["왕실","불교","대표"]},
+    {no:4,name:"사택지적비",origin:"부여 관북리",size:"높이 109.0cm",grade:"보물",tags:["왕실"]}
+  ]},
+  {id:3,title:"백제의 불교문화",artifacts:[
+    {no:1,name:"산수무늬 벽돌",origin:"부여 외리",size:"높이 29.7cm",grade:"보물",tags:["불교"]},
+    {no:2,name:"왕흥사 사리기",origin:"부여 왕흥사지",size:"높이 10.3cm(원주)",grade:"국보",tags:["불교","대표"]},
+    {no:3,name:"금동관음보살입상",origin:"부여 규암면",size:"높이 21.1cm",grade:"국보",tags:["불교","대표"]},
+    {no:4,name:"예산 화전리 석조사면불상",origin:"예산 화전리",size:"높이 3.1m",grade:"복제품",tags:["불교"]}
+  ]},
+  {id:4,title:"기증으로 빛난 문화유산 사랑",artifacts:[
+    {no:1,name:"귀걸이",origin:"강원도 원주시",size:"길이 7.4cm",note:"오대만 기증",tags:["생활"]},
+    {no:2,name:"분청사기 연꽃물고기무늬 병",origin:"부여 금사리",size:"높이 28.0cm",note:"민병온 기증",tags:["생활"]},
+    {no:3,name:"세발토기",origin:"논산 연산면",size:"높이 10.8cm",note:"박○○ 기증",tags:["생활"]},
+    {no:4,name:"그릇받침",origin:"논산 연산면",size:"높이 26cm",note:"박만식 기증",tags:["생활"]}
+  ]}
+];
+const HIGHLIGHTS = new Set(["백제금동대향로","능산리사지 석조사리감","금동관음보살입상","왕흥사 사리기"]);
+
+/* ====== 기능 1: 입장 스탬프 (자동 URL 인증만) ====== */
+const STAMP_KEY = "mymuseum.stamps";            // 총 횟수
+const STAMP_DATES_KEY = "mymuseum.stampDates";  // yyyy-mm-dd 배열
+const VALID_TOKENS = new Set(["ENTER_BUYEO"]);  // 입구 QR 토큰
+
+const todayStr = new Date().toISOString().slice(0,10);
+
+function getStampState(){
+  const count = parseInt(localStorage.getItem(STAMP_KEY)||"0",10);
+  const dates = JSON.parse(localStorage.getItem(STAMP_DATES_KEY)||"[]");
+  return {count, dates};
+}
+function setStampState({count,dates}){
+  localStorage.setItem(STAMP_KEY,String(count));
+  localStorage.setItem(STAMP_DATES_KEY,JSON.stringify(dates));
+}
+function hasStampedToday(dates){ return dates.includes(todayStr); }
+
+function tryStampByURL(){
+  const params = new URLSearchParams(location.search);
+  const token = params.get("stamp");
+  const info = document.getElementById("stamp-msg");
+  if(!token){ info.innerHTML = ""; return; }
+  if(!VALID_TOKENS.has(token)){
+    info.innerHTML = `<div class="warn">유효하지 않은 입장 QR입니다.</div>`;
+    return;
+  }
+  const s = getStampState();
+  if(hasStampedToday(s.dates)){
+    info.innerHTML = `<div class="warn">오늘은 이미 적립되었습니다.</div>`;
+    return;
+  }
+  s.count += 1; s.dates.push(todayStr); setStampState(s);
+  info.innerHTML = `<div class="ok">입장 인증 완료! 오늘 방문 1회가 적립되었습니다.</div>`;
+  renderStampInfo();
+}
+function renderStampInfo(){
+  const s = getStampState();
+  const info = document.getElementById("stamp-info");
+  info.innerHTML = `현재 스탬프: <b>${s.count}</b>회 · 최근 방문일: ${s.dates.slice(-3).join(", ") || "없음"}`;
+}
+
+/* ====== 기능 2: 코스 추천 ====== */
+const state = { minutes:60, tags:new Set(["대표"]) };
+function computeCourse(minutes, selectedTags){
+  const cap = minutes<=30 ? 6 : minutes<=60 ? 12 : 18;
+  const pool = [];
+  for(const room of ROOMS){
+    for(const art of room.artifacts){
+      const tagHit = art.tags?.some(t=>selectedTags.has(t)) ? 2 : 0;
+      const highlight = HIGHLIGHTS.has(art.name) ? 3 : 0;
+      const roomBias = (room.id===2?1:0);
+      const score = tagHit + highlight + roomBias;
+      pool.push({roomId:room.id, roomTitle:room.title, art, score});
+    }
+  }
+  const picked = pool.sort((a,b)=>b.score-a.score).slice(0,cap).sort((a,b)=>a.roomId-b.roomId);
+  const items = picked.map((p,i)=>({order:i+1,roomId:p.roomId,roomTitle:p.roomTitle,artName:p.art.name,grade:p.art.grade,view:4,walk:(i===0?0:1)}));
+  const total = items.reduce((s,x)=>s+x.view+x.walk,0);
+  return {items,total};
+}
+function renderCourse(){
+  const {items,total} = computeCourse(state.minutes, state.tags);
+  document.getElementById("summary").textContent = `예상 소요시간 ≈ ${total}분 (관심사: ${[...state.tags].join(", ")||"전체"})`;
+  document.getElementById("course-list").innerHTML = items.map(x=>`
+    <li class="step">
+      <div class="badge">${x.order}</div>
+      <div class="content">
+        <div class="sub"><span class="label">${x.roomId}관</span><strong>${x.roomTitle}</strong></div>
+        <div style="margin:2px 0 4px"><strong>${x.artName}</strong>${x.grade?` <span class="grade">${x.grade}</span>`:""}</div>
+        <div class="sub">관람 ${x.view}분 · 이동 ${x.walk}분</div>
+      </div>
+    </li>`).join("");
+}
+
+/* ====== 기능 3: 전시실 안내 ====== */
+function renderRooms(){
+  document.getElementById("room-list").innerHTML = ROOMS.map(room=>`
+    <details class="room" ${room.id===1?"open":""}>
+      <summary><h3>${room.id}. ${room.title} <span class="sub">· 유물 ${room.artifacts.length}점</span></h3></summary>
+      <div class="list" style="margin-top:8px">
+        ${room.artifacts.map(a=>`
+          <div class="art">
+            <h4>${a.name}${a.grade?` <span class="grade">${a.grade}</span>`:""}</h4>
+            <div class="meta">${a.origin} · ${a.size}${a.note?` · ${a.note}`:""}</div>
+            <div class="sub" style="margin-top:4px">${(a.tags||[]).map(t=>`<span class="label">#${t}</span>`).join(" ")}</div>
+          </div>`).join("")}
+      </div>
+    </details>`).join("");
+}
+
+/* ====== 이벤트 바인딩 ====== */
+function bindControls(){
+  document.querySelectorAll(".time-chip").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      document.querySelectorAll(".time-chip").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      state.minutes = parseInt(btn.dataset.min,10);
+      renderCourse();
+    });
+  });
+  document.querySelectorAll(".tag-chip").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const tag = btn.dataset.tag;
+      if(state.tags.has(tag)){ state.tags.delete(tag); btn.classList.remove("active"); }
+      else { state.tags.add(tag); btn.classList.add("active"); }
+      renderCourse();
+    });
+  });
+}
+
+/* 초기 실행 */
+renderRooms(); bindControls(); renderCourse();
+renderStampInfo(); tryStampByURL();
+</script>
+</body>
+</html>
